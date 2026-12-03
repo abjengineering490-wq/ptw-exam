@@ -310,7 +310,7 @@ dialog.editDlg{max-height:90vh;overflow:auto}
 </main>
 
 <script>
-const API_URL = 'https://script.google.com/macros/s/AKfycbyfltLl5LMuTt7Z3chYFxuM5gX2Lq_0LJHx8cSfA33z/dev'; // paste your Google Apps Script Web app URL between the quotes
+const API_URL = 'https://script.google.com/macros/s/AKfycbyqhF5XtqqdAYJv309IkV_yW5ph33TnS3AKv-EquEelAGlpg9wVrAqSu0rpr-TakiVK-Q/exec'; // paste your Google Apps Script Web app URL between the quotes
 let EXAM_SIZE = 50, PASS_PCT = 70, EXAM_MINUTES = 60, MARKS = 2, adminPw = '', syncedOnce = false;
 let deadline = 0, timerId = null;
 
@@ -493,7 +493,10 @@ try{ const d = JSON.parse(localStorage.getItem(STORE)||'null'); if(d){ if(Array.
 const newUid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36)+Math.random().toString(36).slice(2));
 async function api(body, ms=20000){
   const ctl = new AbortController(), t = setTimeout(()=>ctl.abort(), ms);
-  try{ return await (await fetch(API_URL, {method:'POST', body:JSON.stringify(body), signal:ctl.signal})).json(); }
+  try{
+    const r = await fetch(API_URL, {method:'POST', body:JSON.stringify(body), signal:ctl.signal}), t = await r.text();
+    try{ return JSON.parse(t); }catch(_){ throw new Error('Server sent a web page instead of data (HTTP '+r.status+'): '+t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,160)); }
+  }
   finally{ clearTimeout(t); }
 }
 let syncState = API_URL ? 'loading' : 'off';
@@ -686,7 +689,7 @@ $('adminLogin').onclick = async () => {
     if(!j.ok){ $('adminMsg').textContent = j.error==='auth' ? 'Incorrect password.' : 'Error: '+(j.error||'unknown'); return; }
     adminPw = pw; records.length = 0; records.push(...j.records);
     $('adminMsg').textContent=''; $('loginPanel').classList.add('hidden'); $('dash').classList.remove('hidden'); setSync('','var(--muted)'); renderDash();
-  }catch(e){ $('adminMsg').textContent = 'Could not reach the server. Check your connection.'; }
+  }catch(e){ $('adminMsg').textContent = 'Could not reach the server: '+((e&&e.message)||e); }
 };
 $('adminPass').addEventListener('keydown', e => { if(e.key==='Enter' && !e.nativeEvent?.isComposing && !e.isComposing && e.keyCode!==229) $('adminLogin').click(); });
 $('logout').onclick = () => { adminPw=''; $('dash').classList.add('hidden'); $('loginPanel').classList.remove('hidden'); $('adminPass').value=''; };
